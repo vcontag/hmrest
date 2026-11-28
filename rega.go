@@ -200,9 +200,30 @@ const sysvarScript = `string sId; object o;
 foreach(sId, dom.GetObject(ID_SYSTEM_VARIABLES).EnumUsedIDs()) {
   o = dom.GetObject(sId);
   if (o) {
-    WriteLine("V\t" # o.ID() # "\t" # o.Name() # "\t" # o.ValueType() # "\t" # o.ValueSubType() # "\t" # o.ValueList() # "\t" # o.ValueUnit() # "\t" # o.Timestamp() # "\t" # o.ValueMin() # "\t" # o.ValueMax() # "\t" # o.ValueName0() # "\t" # o.ValueName1() # "\t" # o.Value());
+    WriteLine("V\t" # o.ID() # "\t" # o.Name() # "\t" # o.ValueType() # "\t" # o.ValueSubType() # "\t" # o.ValueList() # "\t" # o.ValueUnit() # "\t" # o.Timestamp() # "\t" # o.ValueMin() # "\t" # o.ValueMax() # "\t" # o.ValueName0() # "\t" # o.ValueName1() # "\t" # o.Value() # "\t#EOR#");
   }
 }`
+
+// sysvarEOR schließt jeden Datensatz von sysvarScript ab. Texte in Systemvariablen dürfen
+// Zeilenumbrüche enthalten (z.B. mehrzeilige Telegram-Meldungen), deshalb wird nicht zeilenweise getrennt.
+const sysvarEOR = "\t#EOR#"
+
+// sysvarRecords zerlegt die Ausgabe von sysvarScript in Datensätze (Felder per Tab getrennt).
+// Ausgaben ohne Endmarke (ältere Skriptversion) werden zeilenweise gelesen.
+func sysvarRecords(out string) [][]string {
+	if !strings.Contains(out, sysvarEOR) {
+		return lines(out)
+	}
+	var res [][]string
+	for _, rec := range strings.Split(out, sysvarEOR) {
+		rec = strings.TrimLeft(rec, "\r\n")
+		if rec == "" {
+			continue
+		}
+		res = append(res, strings.Split(strings.ReplaceAll(rec, "\r\n", "\n"), "\t"))
+	}
+	return res
+}
 
 func (r *Rega) SysVars() ([]SysVar, error) {
 	out, err := r.Run(sysvarScript)
@@ -210,7 +231,7 @@ func (r *Rega) SysVars() ([]SysVar, error) {
 		return nil, err
 	}
 	res := []SysVar{}
-	for _, f := range lines(out) {
+	for _, f := range sysvarRecords(out) {
 		if f[0] != "V" || len(f) < 13 {
 			continue
 		}

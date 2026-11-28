@@ -16,6 +16,8 @@ Webseite (CORS `*`) und überträgt den API-Key bei Live-Events in der Adresse.
 - **Port 8099 niemals aus dem Internet erreichbar machen** (keine Portfreigabe im Router).
 - Für den Zugriff von unterwegs ein VPN nutzen (z.B. WireGuard der FRITZ!Box).
 - Wer nur liest, kann in der `config.json` `"readOnly": true` setzen; `allowScript` nur bei Bedarf einschalten.
+- Eine CCU-Sicherung (`POST /api/backup`) enthält die komplette Konfiguration inklusive Passwörtern und
+  Geräteschlüsseln. Wer sie nicht braucht, sperrt sie mit `"disableBackup": true`.
 
 ## Authentifizierung
 Header `X-API-Key: <key>` oder `Authorization: Bearer <key>` oder `?apikey=<key>`.
@@ -42,6 +44,8 @@ Header `X-API-Key: <key>` oder `Authorization: Bearer <key>` oder `?apikey=<key>
 | POST | `/api/rega` | HomeMatic-Script ausführen (nur mit `allowScript: true`) |
 | GET | `/api/events?address=…&param=LEVEL,STATE` | Live-Events (SSE) |
 | GET | `/api/events/last` | letzter bekannter Wert je Datenpunkt seit Start |
+| GET | `/api/backup` | Sicherung möglich? Läuft gerade eine? Ergebnis der letzten |
+| POST | `/api/backup` | erzeugt eine CCU-Sicherung (`.sbk`) und liefert sie als Download (ab 1.8.0, nur RaspberryMatic/OpenCCU) |
 
 Werte werden anhand der Paramset-Beschreibung automatisch in den richtigen Typ gewandelt:
 `"0,5"` → FLOAT, `"on"`/`1`/`true` → BOOL, Enum-Namen wie `"DOWN"` → Index, Bereich wird geprüft.
@@ -53,10 +57,20 @@ curl -X PUT -H "X-API-Key: KEY" -d '{"value":true}' http://ccu:8099/api/devices/
 curl -X PUT -H "X-API-Key: KEY" -d '0.3' http://ccu:8099/api/devices/000A1B2C3D4E5F:4/values/LEVEL
 curl -X PUT -H "X-API-Key: KEY" -d '{"value":"anwesend"}' http://ccu:8099/api/sysvars/Anwesenheit
 curl -N "http://ccu:8099/api/events?apikey=KEY"
+curl -X POST -H "X-API-Key: KEY" -OJ http://ccu:8099/api/backup
 ```
 
+### CCU-Sicherung
+`POST /api/backup` ruft das Sicherungsskript der Firmware (`/bin/createBackup.sh`) auf – dasselbe wie die
+automatische Sicherung der WebUI. Die `.sbk`-Datei ist signiert und lässt sich ganz normal über
+*Einstellungen → Systemsteuerung → Sicherheit → Backup einspielen* wiederherstellen. Sie wird nur kurz unter
+`/usr/local/tmp` abgelegt und nach der Übertragung gelöscht; auf der CCU muss Platz für etwa die doppelte
+Sicherungsgröße frei sein. Es läuft immer nur eine Sicherung gleichzeitig (sonst HTTP 409), nach 15 Minuten
+wird abgebrochen. Die Sicherung ist auch im Nur-Lesen-Modus erlaubt. Die originale CCU3-Firmware hat das
+Skript nicht – dort antwortet HM-REST mit HTTP 501.
+
 ## Konfiguration (`/usr/local/addons/hmrest/etc/config.json`)
-`listen`, `apiKey`, `cors` (Standard `*`), `readOnly`, `allowScript`, `disableEvents`,
+`listen`, `apiKey`, `cors` (Standard `*`), `readOnly`, `allowScript`, `disableEvents`, `disableBackup`,
 `interfaces` (URLs je Schnittstelle, erste erreichbare wird genutzt), `regaUrls`.
 Nach Änderungen: Add-on in der WebUI neu starten.
 

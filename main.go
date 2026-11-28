@@ -22,7 +22,7 @@ import (
 	"time"
 )
 
-var version = "1.7.0"
+var version = "1.8.0"
 
 //go:embed web/index.html
 var webFS embed.FS
@@ -35,6 +35,7 @@ type Config struct {
 	ReadOnly       bool              `json:"readOnly"`
 	AllowScript    bool              `json:"allowScript"`
 	DisableEvents  bool              `json:"disableEvents"`
+	DisableBackup  bool              `json:"disableBackup"` // POST /api/backup (CCU-Sicherung) sperren
 	CallbackListen string            `json:"callbackListen"`
 	CallbackURL    string            `json:"callbackUrl"`
 	BinCallback    string            `json:"binCallbackListen"`
