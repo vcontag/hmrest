@@ -3,6 +3,18 @@
 Neue Einträge oben. Die Überschrift `## <Version>` muss zu `var version` in `main.go` passen –
 der Abschnitt wird beim Release automatisch als Beschreibung übernommen.
 
+## 1.8.0
+- **CCU-Sicherung über die API:** `POST /api/backup` erzeugt eine Systemsicherung (`.sbk`) mit dem
+  Sicherungsskript der Firmware und liefert sie direkt als Download. Wiederherstellen wie gewohnt über die WebUI.
+  Nur RaspberryMatic/OpenCCU (`/bin/createBackup.sh`), sonst HTTP 501.
+- `GET /api/backup` meldet, ob eine Sicherung möglich ist, ob gerade eine läuft und wie die letzte ausging;
+  `/api/info` hat das neue Feld `backup`.
+- Neue Option `disableBackup` in der `config.json`, um die Sicherung über HM-REST zu sperren.
+- Es läuft immer nur eine Sicherung gleichzeitig (HTTP 409), Abbruch nach 15 Minuten; der Arbeitsordner
+  unter `/usr/local/tmp` wird immer aufgeräumt.
+- Enthält auch die Änderung aus 1.7.1: Mehrzeilige Text-Systemvariablen werden vollständig gelesen
+  (jeder Datensatz hat eine eigene Endmarke statt Zeilenende; ältere Ausgaben werden weiter zeilenweise gelesen).
+
 ## 1.7.0
 - **Behebt ein File-Descriptor-Leck im HMIPServer der CCU** (Watchdog `hmipserver-highfd`): HM-REST hat sich bisher
   alle 10 Minuten neu bei jeder Schnittstelle angemeldet, und der HMIPServer legt für jede Anmeldung einen

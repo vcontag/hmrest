@@ -64,6 +64,8 @@ func (a *API) Routes() *http.ServeMux {
 	m.HandleFunc("PUT /api/programs/{ref}", a.updateProgram)
 
 	m.HandleFunc("POST /api/rega", a.rega)
+	m.HandleFunc("GET /api/backup", a.getBackup)
+	m.HandleFunc("POST /api/backup", a.createBackup)
 	m.HandleFunc("GET /api/events", a.events)
 	m.HandleFunc("GET /api/events/last", a.eventsLast)
 	return m
@@ -92,7 +94,8 @@ func (a *API) Middleware(next http.Handler) http.Handler {
 				return
 			}
 			if r.Method != http.MethodGet && r.Method != http.MethodHead {
-				if a.cfg.ReadOnly {
+				// Eine Sicherung ändert nichts an der CCU – auch im Nur-Lesen-Modus erlaubt.
+				if a.cfg.ReadOnly && r.URL.Path != "/api/backup" {
 					writeJSON(w, 403, map[string]string{"error": "Add-on läuft im Nur-Lesen-Modus"})
 					return
 				}
@@ -306,6 +309,7 @@ func (a *API) index(w http.ResponseWriter, r *http.Request) {
 			"GET  /api/sysvars", "GET|PUT /api/sysvars/{id|name}",
 			"GET  /api/programs", "POST /api/programs/{id|name}/run", "PUT /api/programs/{id|name} {\"active\":true}",
 			"POST /api/rega (nur mit allowScript)", "GET  /api/events (SSE)", "GET  /api/events/last",
+			"GET  /api/backup (Status)", "POST /api/backup (erzeugt CCU-Sicherung .sbk als Download)",
 		},
 	})
 }
@@ -330,7 +334,7 @@ func (a *API) info(w http.ResponseWriter, r *http.Request) {
 	out := map[string]interface{}{
 		"version": version, "uptime": time.Since(a.started).Round(time.Second).String(),
 		"interfaces": ifs, "rega": a.ccu.Rega.URL(), "readOnly": a.cfg.ReadOnly,
-		"sseClients": a.hub.Count(),
+		"sseClients": a.hub.Count(), "backup": a.backupSupported(),
 	}
 	if a.cb != nil {
 		out["events"] = a.cb.Status()
